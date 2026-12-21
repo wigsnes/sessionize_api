@@ -2,6 +2,7 @@ export {
   CategoryGroupSchema,
   CategoryItemSchema,
   CategorySchema,
+  DetailedQuestionAnswerSchema,
   LinkSchema,
   QuestionAnswerSchema,
   SortedCategoryItemSchema,

@@ -16,6 +16,9 @@ export type SortedCategoryItem = z.infer<
 >;
 export type CategoryGroup = z.infer<typeof schemas.CategoryGroupSchema>;
 export type QuestionAnswer = z.infer<typeof schemas.QuestionAnswerSchema>;
+export type DetailedQuestionAnswer = z.infer<
+  typeof schemas.DetailedQuestionAnswerSchema
+>;
 export type Link = z.infer<typeof schemas.LinkSchema>;
 export type SpeakerItem = z.infer<typeof schemas.SpeakerItemSchema>;
 
@@ -36,9 +39,6 @@ export type Schedule = z.infer<typeof schemas.ScheduleDaySchema>;
 export type Schedules = z.infer<typeof schemas.ScheduleSchema>;
 
 // getSessions
-export type SessionQuestionAnswer = z.infer<
-  typeof schemas.SessionQuestionAnswerSchema
->;
 export type Session = z.infer<typeof schemas.SessionSchema>;
 export type SessionGroup = z.infer<typeof schemas.SessionGroupSchema>;
 export type SessionGroups = z.infer<typeof schemas.SessionsSchema>;

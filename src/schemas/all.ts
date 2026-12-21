@@ -16,6 +16,7 @@ export const SessionAllSchema = objectSchema({
 
 export const SpeakerAllSchema = objectSchema({
   ...speakerShape,
+  questionAnswers: z.array(QuestionAnswerSchema),
   sessions: z.array(z.number()),
   categoryItems: z.array(z.number()),
 });

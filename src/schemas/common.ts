@@ -37,9 +37,20 @@ export const CategorySchema = objectSchema({
   type: z.string().optional(),
 });
 
+/** Answer that refers to a question by ID, as returned by the All view. */
 export const QuestionAnswerSchema = objectSchema({
   questionId: z.number().nullish(),
   answerValue: z.string().nullish(),
+});
+
+/** Question together with its answer, from the Sessions and Speakers views. */
+export const DetailedQuestionAnswerSchema = objectSchema({
+  id: z.number(),
+  question: z.string(),
+  questionType: z.string(),
+  answer: z.string().nullable(),
+  sort: z.number(),
+  answerExtra: z.string().nullish(),
 });
 
 export const LinkSchema = objectSchema({
@@ -82,5 +93,4 @@ export const speakerShape = {
   profilePicture: z.string().nullable(),
   isTopSpeaker: z.boolean(),
   links: z.array(LinkSchema),
-  questionAnswers: z.array(QuestionAnswerSchema),
 };

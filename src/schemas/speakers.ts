@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CategorySchema, objectSchema, speakerShape } from './common.js';
+import {
+  CategorySchema,
+  DetailedQuestionAnswerSchema,
+  objectSchema,
+  speakerShape,
+} from './common.js';
 
 export const SessionItemSchema = objectSchema({
   id: z.number(),
@@ -8,6 +13,7 @@ export const SessionItemSchema = objectSchema({
 
 export const SpeakerSchema = objectSchema({
   ...speakerShape,
+  questionAnswers: z.array(DetailedQuestionAnswerSchema),
   sessions: z.array(SessionItemSchema),
   categories: z.array(CategorySchema),
 });

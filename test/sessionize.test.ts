@@ -70,9 +70,39 @@ describe('schemas', () => {
       ...speakers[0],
       tagLine: null,
       profilePicture: null,
-      questionAnswers: [{ questionId: 1, answerValue: null }],
+      questionAnswers: [
+        {
+          id: 1,
+          question: 'Shirt size?',
+          questionType: 'Short_Text',
+          answer: null,
+          sort: 0,
+          answerExtra: null,
+        },
+      ],
     };
     expect(api.SpeakersSchema.safeParse([speaker]).success).toBe(true);
+  });
+
+  test('accept any set of questions, including none', () => {
+    const answers = ['Short_Text', 'Checkbox', 'File_upload', 'New_Type'].map(
+      (questionType, id) => ({
+        id,
+        question: `Question ${id}`,
+        questionType,
+        answer: 'x',
+        sort: id,
+        answerExtra: id === 2 ? 'https://example.com/file' : null,
+      }),
+    );
+    for (const questionAnswers of [[], answers]) {
+      const data = [{ ...speakers[0], questionAnswers }];
+      const parsed = api.SpeakersSchema.parse(data);
+      expect(parsed).toEqual(data);
+      expect(parsed[0]?.questionAnswers[0]?.question).toBe(
+        questionAnswers[0]?.question,
+      );
+    }
   });
 
   test('keep unknown fields', () => {

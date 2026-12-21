@@ -1,24 +1,15 @@
 import { z } from 'zod';
 import {
   CategoryGroupSchema,
+  DetailedQuestionAnswerSchema,
   SpeakerItemSchema,
   objectSchema,
   sessionShape,
 } from './common.js';
 
-/** The Sessions view returns the question together with its answer. */
-export const SessionQuestionAnswerSchema = objectSchema({
-  id: z.number(),
-  question: z.string(),
-  questionType: z.string(),
-  answer: z.string().nullable(),
-  sort: z.number(),
-  answerExtra: z.string().nullish(),
-});
-
 export const SessionSchema = objectSchema({
   ...sessionShape,
-  questionAnswers: z.array(SessionQuestionAnswerSchema),
+  questionAnswers: z.array(DetailedQuestionAnswerSchema),
   speakers: z.array(SpeakerItemSchema),
   categories: z.array(CategoryGroupSchema),
   room: z.string().nullable(),
