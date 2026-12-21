@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  CategorySchema,
+  CategoryGroupSchema,
   DetailedQuestionAnswerSchema,
   objectSchema,
   speakerShape,
@@ -15,7 +15,7 @@ export const SpeakerSchema = objectSchema({
   ...speakerShape,
   questionAnswers: z.array(DetailedQuestionAnswerSchema),
   sessions: z.array(SessionItemSchema),
-  categories: z.array(CategorySchema),
+  categories: z.array(CategoryGroupSchema),
 });
 
 export const SpeakersSchema = z.array(SpeakerSchema);

@@ -44,7 +44,7 @@ export type SessionGroup = z.infer<typeof schemas.SessionGroupSchema>;
 export type SessionGroups = z.infer<typeof schemas.SessionsSchema>;
 
 // getSpeakers
-export type SpeakerCategory = z.infer<typeof schemas.CategorySchema>;
+export type SpeakerCategory = CategoryGroup;
 export type SessionItem = z.infer<typeof schemas.SessionItemSchema>;
 export type Speaker = z.infer<typeof schemas.SpeakerSchema>;
 export type Speakers = z.infer<typeof schemas.SpeakersSchema>;

@@ -105,6 +105,24 @@ describe('schemas', () => {
     }
   });
 
+  test('type speaker categories', () => {
+    const categories = [
+      {
+        id: 1,
+        name: 'Level',
+        categoryItems: [{ id: 2, name: 'Expert' }],
+        sort: 0,
+      },
+    ];
+    const data = [{ ...speakers[0], categories }];
+    const category = api.SpeakersSchema.parse(data)[0]?.categories[0];
+    expect(category?.name).toBe('Level');
+    expect(category?.categoryItems[0]?.name).toBe('Expert');
+
+    const wrong = [{ ...speakers[0], categories: [{ id: 1, sort: 0 }] }];
+    expect(api.SpeakersSchema.safeParse(wrong).success).toBe(false);
+  });
+
   test('keep unknown fields', () => {
     const wall = [{ ...speakerWall[0], addedLater: 1 }];
     expect(api.SpeakersWallSchema.parse(wall)).toEqual(wall);

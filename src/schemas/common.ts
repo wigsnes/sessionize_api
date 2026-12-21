@@ -14,7 +14,7 @@ export const CategoryItemSchema = objectSchema({
   name: z.string(),
 });
 
-/** Category item as returned by the All and Speakers views, with its order. */
+/** Category item as returned by the All view, with its order. */
 export const SortedCategoryItemSchema = objectSchema({
   id: z.number(),
   name: z.string(),
@@ -28,7 +28,7 @@ export const CategoryGroupSchema = objectSchema({
   sort: z.number(),
 });
 
-/** Category with its items, as returned by the All and Speakers views. */
+/** Category with all its items, as returned by the All view. */
 export const CategorySchema = objectSchema({
   id: z.number(),
   title: z.string().optional(),

@@ -7,6 +7,7 @@ Match the schemas to what Sessionize actually returns, and make requests configu
 - `getAll` no longer fails validation on service sessions: `status` can be null.
 - `getSessions` and `getSpeakers` keep and type full question answers (`id`, `question`, `questionType`, `answer`, `sort`, `answerExtra`). They have a new type, `DetailedQuestionAnswer`.
 - Add the missing `fullName` on speaker wall items and `sort` on category items.
+- Speaker categories in `getSpeakers` have `name` and `categoryItems`, not `title` and `items`.
 - `tagLine` and the speaker wall's `profilePicture` can be null.
 - Unknown fields are kept instead of dropped.
 - Types are now inferred from the schemas, and the individual schemas are exported.
