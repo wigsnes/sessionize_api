@@ -1,15 +1,14 @@
 import { z } from 'zod';
-import type { SpeakersWall, SpeakerWallItem } from '../types/index.js';
+import { objectSchema } from './common.js';
 
-export const SpeakerWallItemSchema = z.object({
+export const SpeakerWallItemSchema = objectSchema({
   id: z.string(),
   firstName: z.string(),
   lastName: z.string(),
-  tagLine: z.string(),
-  profilePicture: z.string(),
+  fullName: z.string(),
+  tagLine: z.string().nullable(),
+  profilePicture: z.string().nullable(),
   isTopSpeaker: z.boolean(),
-}) satisfies z.ZodType<SpeakerWallItem>;
+});
 
-export const SpeakersWallSchema = z.array(
-  SpeakerWallItemSchema,
-) satisfies z.ZodType<SpeakersWall>;
+export const SpeakersWallSchema = z.array(SpeakerWallItemSchema);
