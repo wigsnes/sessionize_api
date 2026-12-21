@@ -3,28 +3,16 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "target": "es2022",
-    "allowJs": true,
     "resolveJsonModule": true,
     "moduleDetection": "force",
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
-
     "module": "NodeNext",
-    "outDir": "dist",
-    "rootDir": "src",
-    "sourceMap": true,
-
-    "declaration": true
+    "noEmit": true,
+    "types": ["node"]
   },
-  "exclude": [
-    "vitest.config.*",
-    "vitest.setup.*",
-    "dist",
-    "example.js",
-    "**/*.test.ts"
-  ]
+  "include": ["src", "test", "vitest.config.ts", "vitest.setup.ts"]
 }

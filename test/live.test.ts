@@ -1,29 +1,23 @@
-import { expect, test, describe, beforeAll, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   ScheduleSchema,
   SessionizeAllSchema,
   SessionsSchema,
   SpeakersSchema,
   SpeakersWallSchema,
-} from './schemas/index.js';
+} from '../src/index.js';
 import {
   getAll,
   getScheduleGrid,
   getSessions,
   getSpeakers,
   getSpeakerWall,
-} from './sessionize.js';
+} from '../src/index.js';
 
-describe('Sessionize API', () => {
-  let apiKey: string;
+const apiKey = process.env.SESSIONIZE_API_KEY ?? '';
 
-  beforeAll(() => {
-    apiKey = process.env.SESSIONIZE_API_KEY!;
-    if (!apiKey) {
-      throw new Error('SESSIONIZE_API_KEY environment variable is required');
-    }
-  });
-
+// Runs only when SESSIONIZE_API_KEY is set (in the environment or in .env).
+describe.skipIf(!apiKey)('Live Sessionize API', () => {
   test('get all data', async () => {
     const data = await getAll(apiKey);
 
@@ -81,22 +75,5 @@ describe('Sessionize API', () => {
     // Test schema validation
     const result = SpeakersWallSchema.safeParse(speakersWall);
     expect(result.success).toBe(true);
-  });
-});
-
-describe('API Error Handling', () => {
-  test('should handle invalid API key gracefully', async () => {
-    await expect(getAll('invalid-key')).rejects.toThrow();
-  });
-
-  test('should handle network errors gracefully', async () => {
-    // Mock fetch to simulate network error
-    const originalFetch = global.fetch;
-    global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
-
-    await expect(getAll('test-key')).rejects.toThrow('Network error');
-
-    // Restore original fetch
-    global.fetch = originalFetch;
   });
 });

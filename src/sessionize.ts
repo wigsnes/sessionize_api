@@ -7,6 +7,7 @@ import {
   SpeakersWallSchema,
 } from './schemas/index.js';
 import { SessionizeV2 } from './api/v2.js';
+import { SessionizeError } from './errors.js';
 import type {
   SessionizeAll,
   SessionizeKey,
@@ -16,13 +17,45 @@ import type {
   SpeakersWall,
 } from './types/index.js';
 
-const SafeParse = <T>(data: unknown, schema: ZodType): T => {
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) {
-    console.warn('Schema validation failed:', parsed.error.issues);
-    return data as T;
+/** Options accepted by every fetch function. */
+export type SessionizeOptions = {
+  /** Cancels the request, e.g. `AbortSignal.timeout(5000)`. */
+  signal?: AbortSignal | undefined;
+  /** Custom fetch implementation. Defaults to the global `fetch`. */
+  fetch?: typeof globalThis.fetch | undefined;
+  /**
+   * Throw a `ZodError` when the response doesn't match the schema.
+   * By default a warning is logged and the data is returned as is.
+   */
+  strict?: boolean | undefined;
+};
+
+const fetchView = async <T>(
+  url: string,
+  schema: ZodType<T>,
+  { signal, fetch: customFetch, strict = false }: SessionizeOptions = {},
+): Promise<T> => {
+  const fetchFn = customFetch ?? globalThis.fetch;
+  const response = await fetchFn(url, signal ? { signal } : {});
+  if (!response.ok) {
+    throw new SessionizeError(`HTTP error! status: ${response.status}`, {
+      status: response.status,
+      url,
+    });
   }
-  return parsed.data as T;
+
+  const body = await response.text();
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch (cause) {
+    throw new SessionizeError('Sessionize returned invalid JSON', {
+      status: response.status,
+      url,
+      cause,
+    });
+  }
+  return strict ? schema.parse(data) : safeParseJsonFile(data, schema);
 };
 
 /**
@@ -32,7 +65,7 @@ const SafeParse = <T>(data: unknown, schema: ZodType): T => {
  * @param jsonData - The JSON data (from reading a file or JSON.parse)
  * @param schema - The Zod schema to validate against
  * @returns The validated and typed data
- * @throws Error if validation fails (unlike SafeParse which logs warnings)
+ * @throws Error if validation fails (unlike safeParseJsonFile, which logs warnings)
  *
  * @example
  * ```typescript
@@ -45,8 +78,7 @@ const SafeParse = <T>(data: unknown, schema: ZodType): T => {
  * ```
  */
 export const parseJsonFile = <T>(jsonData: unknown, schema: ZodType<T>): T => {
-  const parsed = schema.parse(jsonData);
-  return parsed;
+  return schema.parse(jsonData);
 };
 
 /**
@@ -71,7 +103,12 @@ export const safeParseJsonFile = <T>(
   jsonData: unknown,
   schema: ZodType<T>,
 ): T => {
-  return SafeParse<T>(jsonData, schema);
+  const parsed = schema.safeParse(jsonData);
+  if (!parsed.success) {
+    console.warn('Schema validation failed:', parsed.error.issues);
+    return jsonData as T;
+  }
+  return parsed.data;
 };
 
 /**
@@ -79,8 +116,9 @@ export const safeParseJsonFile = <T>(
  * This is a comprehensive endpoint that returns all available data in a single request.
  *
  * @param key - Your Sessionize API key (found in your Sessionize event settings)
+ * @param options - Optional `signal`, `fetch` and `strict` settings
  * @returns Promise resolving to SessionizeAll object containing all event data
- * @throws Error if the HTTP request fails
+ * @throws SessionizeError on an HTTP error status or a non-JSON response
  *
  * @example
  * ```typescript
@@ -88,26 +126,20 @@ export const safeParseJsonFile = <T>(
  * const allData = await getAll('your-api-key-here');
  * ```
  */
-export const getAll = async (key: SessionizeKey) => {
-  try {
-    const response = await fetch(SessionizeV2.getAll(key));
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    return SafeParse<SessionizeAll>(data, SessionizeAllSchema);
-  } catch (e) {
-    throw e;
-  }
-};
+export const getAll = (
+  key: SessionizeKey,
+  options?: SessionizeOptions,
+): Promise<SessionizeAll> =>
+  fetchView(SessionizeV2.getAll(key), SessionizeAllSchema, options);
 
 /**
  * Fetches the schedule grid data from Sessionize.
  * Returns schedule information organized in a grid format suitable for displaying event schedules.
  *
  * @param key - Your Sessionize API key
- * @returns Promise resolving to Schedules object containing schedule grid data
- * @throws Error if the HTTP request fails
+ * @param options - Optional `signal`, `fetch` and `strict` settings
+ * @returns Promise resolving to Schedules array containing schedule grid data
+ * @throws SessionizeError on an HTTP error status or a non-JSON response
  *
  * @example
  * ```typescript
@@ -115,26 +147,20 @@ export const getAll = async (key: SessionizeKey) => {
  * const schedule = await getScheduleGrid('your-api-key-here');
  * ```
  */
-export const getScheduleGrid = async (key: SessionizeKey) => {
-  try {
-    const response = await fetch(SessionizeV2.getScheduleGrid(key));
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    return SafeParse<Schedules>(data, ScheduleSchema);
-  } catch (e) {
-    throw e;
-  }
-};
+export const getScheduleGrid = (
+  key: SessionizeKey,
+  options?: SessionizeOptions,
+): Promise<Schedules> =>
+  fetchView(SessionizeV2.getScheduleGrid(key), ScheduleSchema, options);
 
 /**
  * Fetches all sessions from Sessionize, organized by session groups.
  * Returns sessions grouped by categories or tracks as configured in Sessionize.
  *
  * @param key - Your Sessionize API key
+ * @param options - Optional `signal`, `fetch` and `strict` settings
  * @returns Promise resolving to SessionGroups array containing all sessions
- * @throws Error if the HTTP request fails
+ * @throws SessionizeError on an HTTP error status or a non-JSON response
  *
  * @example
  * ```typescript
@@ -142,26 +168,20 @@ export const getScheduleGrid = async (key: SessionizeKey) => {
  * const sessions = await getSessions('your-api-key-here');
  * ```
  */
-export const getSessions = async (key: SessionizeKey) => {
-  try {
-    const response = await fetch(SessionizeV2.getSessions(key));
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    return SafeParse<SessionGroups>(data, SessionsSchema);
-  } catch (e) {
-    throw e;
-  }
-};
+export const getSessions = (
+  key: SessionizeKey,
+  options?: SessionizeOptions,
+): Promise<SessionGroups> =>
+  fetchView(SessionizeV2.getSessions(key), SessionsSchema, options);
 
 /**
  * Fetches all speakers from Sessionize.
  * Returns detailed information about all speakers including their sessions and profile data.
  *
  * @param key - Your Sessionize API key
+ * @param options - Optional `signal`, `fetch` and `strict` settings
  * @returns Promise resolving to Speakers array containing all speaker information
- * @throws Error if the HTTP request fails
+ * @throws SessionizeError on an HTTP error status or a non-JSON response
  *
  * @example
  * ```typescript
@@ -169,26 +189,20 @@ export const getSessions = async (key: SessionizeKey) => {
  * const speakers = await getSpeakers('your-api-key-here');
  * ```
  */
-export const getSpeakers = async (key: SessionizeKey) => {
-  try {
-    const response = await fetch(SessionizeV2.getSpeakers(key));
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    return SafeParse<Speakers>(data, SpeakersSchema);
-  } catch (e) {
-    throw e;
-  }
-};
+export const getSpeakers = (
+  key: SessionizeKey,
+  options?: SessionizeOptions,
+): Promise<Speakers> =>
+  fetchView(SessionizeV2.getSpeakers(key), SpeakersSchema, options);
 
 /**
  * Fetches the speaker wall data from Sessionize.
  * Returns speaker information formatted for displaying a speaker wall/gallery view.
  *
  * @param key - Your Sessionize API key
- * @returns Promise resolving to SpeakersWall object containing speaker wall data
- * @throws Error if the HTTP request fails
+ * @param options - Optional `signal`, `fetch` and `strict` settings
+ * @returns Promise resolving to SpeakersWall array containing speaker wall data
+ * @throws SessionizeError on an HTTP error status or a non-JSON response
  *
  * @example
  * ```typescript
@@ -196,15 +210,8 @@ export const getSpeakers = async (key: SessionizeKey) => {
  * const speakerWall = await getSpeakerWall('your-api-key-here');
  * ```
  */
-export const getSpeakerWall = async (key: SessionizeKey) => {
-  try {
-    const response = await fetch(SessionizeV2.getSpeakerWall(key));
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    return SafeParse<SpeakersWall>(data, SpeakersWallSchema);
-  } catch (e) {
-    throw e;
-  }
-};
+export const getSpeakerWall = (
+  key: SessionizeKey,
+  options?: SessionizeOptions,
+): Promise<SpeakersWall> =>
+  fetchView(SessionizeV2.getSpeakerWall(key), SpeakersWallSchema, options);
